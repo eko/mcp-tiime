@@ -73,6 +73,9 @@ go build -o bin/mcp-tiime ./cmd/mcp-tiime
 
 # Check: lists the companies the account can access
 ./bin/mcp-tiime check
+
+# Several companies: pick the default one (the login offers it too)
+./bin/mcp-tiime company
 ```
 
 ## Quick start
@@ -126,7 +129,7 @@ Cursor, VS Code, Windsurf, Zed, Codex CLI, Gemini CLI and any other stdio MCP cl
 ## Tools
 
 Lists are paginated (`offset`, `limit` ≤ 100) and return `has_more`. When the account has a
-single company, `company_id` can be omitted.
+single company, or a default one was picked with `mcp-tiime company`, `company_id` can be omitted.
 
 The **Tested** column shows what was checked against a real account: ✅ validated,
 🟡 read-only validated, ⬜ never run for real (irreversible writes, or no real case available).
@@ -269,7 +272,7 @@ All variables are optional.
 |---|---|---|
 | `TIIME_MODE` | `client` | `client` for a company (`apps.tiime.fr`), `expert` for an accounting firm (`expert.tiime.fr`, experimental, see [expert mode](docs/expert-mode.md)) |
 | `TIIME_EMAIL`, `TIIME_PASSWORD` | — | Credentials, needed for `start_login` |
-| `TIIME_COMPANY_ID` | detected | Default company, not needed when the account has a single one |
+| `TIIME_COMPANY_ID` | detected | Default company, not needed when the account has a single one. When unset, the company picked at login or with `mcp-tiime company` is used |
 | `TIIME_PDF_DIR` | `~/Downloads` | Download directory (invoice PDFs, documents, exports) |
 | `TIIME_TOKEN_CACHE` | `~/.config/mcp-tiime/token.json` (`token-expert.json` in expert mode) | Session cache |
 | `TIIME_APP_VERSION` | version of the web application of the mode | `tiime-app-version` header, aligned with the web application |
