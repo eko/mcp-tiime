@@ -2,7 +2,8 @@
 //
 // Run "mcp-tiime login [email|sms|otp|push]" to authenticate from a terminal (MFA
 // included) and cache a refresh token, and "mcp-tiime check" to list the
-// accessible companies. AI agents can log in with the start_login and
+// accessible companies. "mcp-tiime company" picks the default company of an
+// account that has several, which the login also offers. AI agents can log in with the start_login and
 // complete_login tools instead.
 package main
 
@@ -39,10 +40,12 @@ func main() {
 		runCommand(login)
 	case "check":
 		runCommand(check)
+	case "company":
+		runCommand(company)
 	case "":
 		runServer()
 	default:
-		fmt.Fprintf(os.Stderr, "mcp-tiime: unknown command %q, expected login or check\n", command)
+		fmt.Fprintf(os.Stderr, "mcp-tiime: unknown command %q, expected login, check or company\n", command)
 		os.Exit(2)
 	}
 }
@@ -207,6 +210,7 @@ func serve(
 func login(
 	cfg config.Config,
 	httpClient *http.Client,
+	client *tiime.Client,
 ) error {
 	prompter := newTerminalPrompter()
 	ctx := context.Background()
@@ -251,6 +255,8 @@ func login(
 
 	fmt.Fprintln(os.Stderr, "Logged in. Session saved to", cfg.TokenCache)
 
+	offerDefaultCompany(ctx, prompter, cfg, client)
+
 	return nil
 }
 
@@ -285,6 +291,28 @@ func waitForPush(
 	}
 
 	return nil, fmt.Errorf("push notification not approved within %s: run the login again", pushTimeout)
+}
+
+// offerDefaultCompany asks for the default company at the first login of an
+// account that has several. The login already succeeded: a failure here is
+// only reported.
+func offerDefaultCompany(
+	ctx context.Context,
+	prompter *terminalPrompter,
+	cfg config.Config,
+	client *tiime.Client,
+) {
+	if cfg.Mode == config.ModeExpert || cfg.CompanyID != 0 {
+		return
+	}
+
+	companies, err := client.Companies(ctx)
+	if err == nil && len(companies) > 1 {
+		err = chooseDefaultCompany(ctx, prompter, cfg, companies, false)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Default company not set, run `mcp-tiime company` to pick one:", err)
+	}
 }
 
 func check(

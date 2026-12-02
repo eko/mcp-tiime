@@ -26,7 +26,10 @@ type Config struct {
 	Password   string `mapstructure:"password"`
 	CompanyID  int64  `mapstructure:"company_id"`
 	TokenCache string `mapstructure:"token_cache"`
-	PDFDir     string `mapstructure:"pdf_dir"`
+	// SettingsPath is the file holding the choices made with the command
+	// line, next to the session cache.
+	SettingsPath string `mapstructure:"-"`
+	PDFDir       string `mapstructure:"pdf_dir"`
 	// UploadDir is the only directory upload_document may read from.
 	UploadDir string `mapstructure:"upload_dir"`
 	// ReadOnly exposes only the tools that do not change anything on Tiime.
@@ -106,6 +109,15 @@ func Load() (Config, error) {
 			name = "token-expert.json"
 		}
 		cfg.TokenCache = filepath.Join(home, ".config", "mcp-tiime", name)
+	}
+
+	cfg.SettingsPath = settingsPath(cfg.TokenCache, cfg.Mode)
+	if cfg.CompanyID == 0 {
+		settings, err := LoadSettings(cfg.SettingsPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.CompanyID = settings.CompanyID
 	}
 
 	return cfg, nil
