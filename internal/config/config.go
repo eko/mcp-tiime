@@ -26,12 +26,15 @@ type Config struct {
 	Password   string `mapstructure:"password"`
 	CompanyID  int64  `mapstructure:"company_id"`
 	TokenCache string `mapstructure:"token_cache"`
-	PDFDir     string `mapstructure:"pdf_dir"`
-	APIURL     string `mapstructure:"api_url"`
-	AuthURL    string `mapstructure:"auth_url"`
-	ClientID   string `mapstructure:"client_id"`
-	AppVersion string `mapstructure:"app_version"`
-	LogLevel   string `mapstructure:"log_level"`
+	// SettingsPath is the file holding the choices made with the command
+	// line, next to the session cache.
+	SettingsPath string `mapstructure:"-"`
+	PDFDir       string `mapstructure:"pdf_dir"`
+	APIURL       string `mapstructure:"api_url"`
+	AuthURL      string `mapstructure:"auth_url"`
+	ClientID     string `mapstructure:"client_id"`
+	AppVersion   string `mapstructure:"app_version"`
+	LogLevel     string `mapstructure:"log_level"`
 }
 
 // Load reads the configuration from the environment and applies defaults.
@@ -93,6 +96,15 @@ func Load() (Config, error) {
 			name = "token-expert.json"
 		}
 		cfg.TokenCache = filepath.Join(home, ".config", "mcp-tiime", name)
+	}
+
+	cfg.SettingsPath = settingsPath(cfg.TokenCache, cfg.Mode)
+	if cfg.CompanyID == 0 {
+		settings, err := LoadSettings(cfg.SettingsPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.CompanyID = settings.CompanyID
 	}
 
 	return cfg, nil
