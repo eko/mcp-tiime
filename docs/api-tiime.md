@@ -146,6 +146,8 @@ Some lists wrap their items: `{"transactions": […], "metadata": {…}}` with t
 | `PATCH /invoice/companies/{c}/invoices/{id}` | Update; `status: saved` + `number_template` to number it |
 | `DELETE /invoice/companies/{c}/invoices/{id}/draft` | Draft deletion ✅ |
 | `POST …/invoices/{id}/send?email=true&pdp=false` | Sending: `{from, to, cc, cci, subject, body, reply_to, filename, extra_attachments}` |
+| `POST …/invoices/{id}/send?email=false&pdp=true` | Sending through the e-invoicing platform: same body plus `client_pa_electronic_address` and `send_duplicate_by_mail` |
+| `GET /invoice/companies/{c}/clients/{id}/pdp_addresses` | Addresses where the client receives e-invoices (`type: main`, `addressing_identifier`, usually the SIREN); empty when the client is not registered |
 | `POST …/invoices/{id}/duplicate`, `…/credit_note`, `…/corrective_invoice` | Duplication, credit note (`{emission_date, cancel_invoice: true}` to cancel) |
 | `POST /companies/{c}/collected_payments` | Manual payment `{invoice_id, date, amount, operation_type, source: manual, label}` |
 | `POST /invoice/companies/{c}/dunnings` | Reminder `{invoice: {id}, mail: {…}}` |
@@ -281,3 +283,19 @@ portfolio take common filters: `contributor_ids` (`|`), `business_units` (**`,`*
 | `PATCH / PUT …/vat_declarations/{id}`, `POST …/fiscal_declarations/{id}/send`, `POST …/bilans/{id}/send` | Tax returns and annual accounts |
 | `POST …/movements`, `POST …/accounting_entries/{id}/movements`, `…/accounting_entry_imports` | Accounting entries |
 | `POST /expert/company_accounting_indicators/send` | Email to the client; the body names no company |
+
+## Electronic invoices
+
+The "Format électronique" option of the invoice editor sets `template: e_invoice` (the other
+templates are `standard` and `advanced`). The application then:
+
+- empties the free `header` and sets `footer` to `null`: the seller details are printed from the
+  company file, with the SIRET, VAT number, legal form and capital in the footer;
+- sets `client_pa_electronic_address` to the `main` address of `GET …/clients/{id}/pdp_addresses`
+  (or the first one), and back to `null` when leaving the format;
+- requires an `item_name` on each line, printed in bold above the description;
+- can set a billing period (`billing_period_start_date`, `billing_period_end_date`).
+
+Leaving the format restores the `header`, `footer` and `template` of the invoicing settings.
+The "L'envoyer en format électronique" action sends with `pdp=true`; it is only offered when the
+client is registered and the invoice is not dated in the future.

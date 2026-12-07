@@ -17,6 +17,10 @@ type Mail struct {
 	Subject  string
 	Body     string
 	CopyToMe bool
+	// Electronic sends an invoice through the e-invoicing platform (PDP) to
+	// the client electronic address instead of by email. The invoice must use
+	// the electronic format.
+	Electronic bool
 }
 
 // mailKind selects the default subject and body of an email.
@@ -32,6 +36,9 @@ const (
 // e-invoicing platform.
 var emailQuery = url.Values{"email": {"true"}, "pdp": {"false"}}
 
+// electronicQuery sends an invoice through the e-invoicing platform only.
+var electronicQuery = url.Values{"email": {"false"}, "pdp": {"true"}}
+
 // SendInvoice emails an invoice to the client.
 func (c *Client) SendInvoice(
 	ctx context.Context,
@@ -43,8 +50,12 @@ func (c *Client) SendInvoice(
 	if err != nil {
 		return err
 	}
+	query := emailQuery
+	if mail.Electronic {
+		query = electronicQuery
+	}
 
-	return c.postSales(ctx, salesPath(companyID, invoiceDocument, "/"+strconv.FormatInt(invoiceID, 10)+"/send"), emailQuery, payload, nil)
+	return c.postSales(ctx, salesPath(companyID, invoiceDocument, "/"+strconv.FormatInt(invoiceID, 10)+"/send"), query, payload, nil)
 }
 
 // SendQuote emails a quote to the client.
@@ -123,8 +134,11 @@ func (c *Client) mailPayload(
 			return nil, err
 		}
 	}
-	if len(to) == 0 {
+	if len(to) == 0 && !mail.Electronic {
 		return nil, fmt.Errorf("the client has no billing email: set the recipients")
+	}
+	if to == nil {
+		to = []string{}
 	}
 
 	subject, body := mail.Subject, mail.Body
@@ -150,7 +164,7 @@ func (c *Client) mailPayload(
 		cc = []string{}
 	}
 
-	return map[string]any{
+	payload := map[string]any{
 		"from":              user.Email,
 		"reply_to":          user.Email,
 		"to":                to,
@@ -160,7 +174,21 @@ func (c *Client) mailPayload(
 		"body":              body,
 		"filename":          detail["pdf_filename"],
 		"extra_attachments": []any{},
-	}, nil
+	}
+
+	if mail.Electronic {
+		if detail["template"] != electronicTemplate {
+			return nil, fmt.Errorf("the invoice does not use the electronic format: update the draft with electronic set to true first")
+		}
+		address, _ := detail["client_pa_electronic_address"].(string)
+		if address == "" {
+			return nil, fmt.Errorf("the invoice has no client electronic address")
+		}
+		payload["client_pa_electronic_address"] = address
+		payload["send_duplicate_by_mail"] = false
+	}
+
+	return payload, nil
 }
 
 // billingEmails returns the client email and the contacts that receive invoices.

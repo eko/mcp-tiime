@@ -49,6 +49,9 @@ type InvoiceLine struct {
 	// CategoryType is "benefit" for services or "sale" for goods.
 	CategoryType string `json:"category_type,omitempty" jsonschema:"benefit for services (default) or sale for goods"`
 	UnitID       int64  `json:"unit_id,omitempty" jsonschema:"Unit of the quantity, e.g. day, see list_invoicing_units"`
+	// ItemName is the name of the item, shown above the description. The
+	// electronic format requires it.
+	ItemName string `json:"item_name,omitempty" jsonschema:"Name of the item, shown in bold above the description. Required by the electronic format, where it defaults to the description"`
 }
 
 // InvoiceDraft describes an invoice draft. Empty fields are left unchanged on
@@ -60,6 +63,9 @@ type InvoiceDraft struct {
 	Title        string
 	Comment      string
 	Lines        []InvoiceLine
+	// Electronic switches an invoice to the electronic format (true) or back
+	// to the standard layout (false). Nil keeps the current format.
+	Electronic *bool
 }
 
 // CustomerInput describes a client. Nil fields are left unchanged on updates.
@@ -138,14 +144,17 @@ type salesDocument struct {
 	fields   []string
 	// editable lists the statuses in which the document can still be changed.
 	editable []string
+	// electronic is true for documents that can use the electronic format.
+	electronic bool
 }
 
 var (
 	invoiceDocument = salesDocument{
-		path:     "/invoices",
-		settings: invoiceSettings,
-		fields:   invoiceDraftFields,
-		editable: []string{"draft"},
+		path:       "/invoices",
+		settings:   invoiceSettings,
+		fields:     invoiceDraftFields,
+		editable:   []string{"draft"},
+		electronic: true,
 	}
 	quoteDocument = salesDocument{
 		path: "/quotations",
@@ -246,6 +255,11 @@ func (c *Client) createSalesDraft(
 	if err := c.applyInvoiceDraft(ctx, companyID, payload, draft); err != nil {
 		return nil, err
 	}
+	if document.electronic {
+		if err := c.applyElectronicFormat(ctx, companyID, payload, draft); err != nil {
+			return nil, err
+		}
+	}
 	maps.Copy(payload, extra)
 
 	var raw json.RawMessage
@@ -280,6 +294,11 @@ func (c *Client) updateSalesDocument(
 
 	if err := c.applyInvoiceDraft(ctx, companyID, payload, draft); err != nil {
 		return nil, err
+	}
+	if document.electronic {
+		if err := c.applyElectronicFormat(ctx, companyID, payload, draft); err != nil {
+			return nil, err
+		}
 	}
 	maps.Copy(payload, extra)
 
@@ -442,7 +461,12 @@ func (c *Client) applyInvoiceDraft(
 	}
 	if draft.DueDate != "" {
 		payload["due_date"] = draft.DueDate
-		payload["due_date_mode"] = "due_date"
+		// A due date on the emission date keeps "payment on receipt".
+		if draft.DueDate == payload["emission_date"] {
+			payload["due_date_mode"] = "emission_date"
+		} else {
+			payload["due_date_mode"] = "due_date"
+		}
 	}
 	if draft.Title != "" {
 		payload["title"] = draft.Title
@@ -532,6 +556,7 @@ func invoiceLines(
 			"vat_type":                map[string]string{"code": vatType},
 			"invoicing_category_type": category,
 			"invoicing_unit":          unitRef(line.UnitID),
+			"item_name":               emptyToNil(line.ItemName),
 			"article":                 nil,
 			"discount_amount":         nil,
 			"discount_description":    nil,

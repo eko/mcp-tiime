@@ -139,6 +139,13 @@ type SendInput struct {
 	ID int64 `json:"id" jsonschema:"ID of the invoice or quote"`
 }
 
+// SendInvoiceInput sends an invoice by email or through the e-invoicing
+// platform.
+type SendInvoiceInput struct {
+	SendInput
+	Electronic bool `json:"electronic,omitempty" jsonschema:"true to send the invoice through the e-invoicing platform to the client's electronic address instead of by email. The invoice must use the electronic format"`
+}
+
 // QuoteDraftInput describes a quote.
 type QuoteDraftInput struct {
 	InvoiceDraftInput
@@ -206,8 +213,9 @@ func registerInvoicingCycle(
 	}, h.FinalizeInvoice)
 
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "send_invoice",
-		Description: "Email an invoice to the client, by default to its billing email and contacts with the Tiime template.",
+		Name: "send_invoice",
+		Description: "Email an invoice to the client, by default to its billing email and contacts with the Tiime template. " +
+			"With electronic, send it through the e-invoicing platform to the client's electronic address instead.",
 	}, h.SendInvoice)
 
 	mcp.AddTool(server, &mcp.Tool{
@@ -325,9 +333,13 @@ func (h *Handler) FinalizeInvoice(
 func (h *Handler) SendInvoice(
 	ctx context.Context,
 	_ *mcp.CallToolRequest,
-	in SendInput,
+	in SendInvoiceInput,
 ) (*mcp.CallToolResult, SentOutput, error) {
-	return h.send(ctx, in, h.api.SendInvoice)
+	return h.send(ctx, in.SendInput, func(ctx context.Context, companyID int64, id int64, mail tiime.Mail) error {
+		mail.Electronic = in.Electronic
+
+		return h.api.SendInvoice(ctx, companyID, id, mail)
+	})
 }
 
 // SendQuote implements the send_quote tool.
