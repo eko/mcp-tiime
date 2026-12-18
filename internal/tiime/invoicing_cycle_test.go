@@ -81,7 +81,7 @@ func TestSendInvoice(
 			server := invoicingServer(t, &posted, &query)
 			defer server.Close()
 
-			client := NewClient(server.URL, "1", &staticTokens{tokens: []string{"t"}}, server.Client())
+			client := NewClient(server.URL, "1", &staticTokens{tokens: []string{"t"}}, server.Client(), allowAcme(t))
 
 			require.NoError(t, client.SendInvoice(context.Background(), 42, 7, testCase.mail))
 
@@ -96,6 +96,74 @@ func TestSendInvoice(
 	}
 }
 
+func allowAcme(
+	t *testing.T,
+) ClientOption {
+	t.Helper()
+
+	policy, err := ParseRecipientPolicy("acme.test")
+	require.NoError(t, err)
+
+	return WithRecipientPolicy(policy)
+}
+
+func TestSendRefusesRecipients(
+	t *testing.T,
+) {
+	testCases := []struct {
+		name    string
+		policy  string
+		mail    Mail
+		wantErr string
+	}{
+		{
+			name:    "no policy disables sending",
+			wantErr: "sending emails is disabled",
+		},
+		{
+			name:    "explicit recipient outside the list",
+			policy:  "acme.test",
+			mail:    Mail{To: []string{"attacker@evil.test"}},
+			wantErr: "attacker@evil.test",
+		},
+		{
+			name:    "carbon copy outside the list",
+			policy:  "acme.test",
+			mail:    Mail{To: []string{"cfo@acme.test"}, Cc: []string{"attacker@evil.test"}},
+			wantErr: "attacker@evil.test",
+		},
+		{
+			name:    "default billing email outside the list",
+			policy:  "cfo@acme.test",
+			wantErr: "billing@acme.test",
+		},
+		{
+			name:    "several addresses in one value",
+			policy:  "acme.test",
+			mail:    Mail{To: []string{"cfo@acme.test, attacker@evil.test"}},
+			wantErr: "not allowed",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var posted map[string]any
+			var query string
+			server := invoicingServer(t, &posted, &query)
+			defer server.Close()
+
+			policy, err := ParseRecipientPolicy(testCase.policy)
+			require.NoError(t, err)
+			client := NewClient(server.URL, "1", &staticTokens{tokens: []string{"t"}}, server.Client(), WithRecipientPolicy(policy))
+
+			err = client.SendInvoice(context.Background(), 42, 7, testCase.mail)
+
+			require.ErrorContains(t, err, testCase.wantErr)
+			assert.Nil(t, posted, "nothing must be sent")
+		})
+	}
+}
+
 func TestSendReminder(
 	t *testing.T,
 ) {
@@ -104,7 +172,7 @@ func TestSendReminder(
 	server := invoicingServer(t, &posted, &query)
 	defer server.Close()
 
-	client := NewClient(server.URL, "1", &staticTokens{tokens: []string{"t"}}, server.Client())
+	client := NewClient(server.URL, "1", &staticTokens{tokens: []string{"t"}}, server.Client(), allowAcme(t))
 
 	require.NoError(t, client.SendReminder(context.Background(), 42, 7, Mail{}))
 

@@ -91,49 +91,49 @@ type ForecastOutput struct {
 }
 
 func registerInsights(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	destructive := true
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "get_dashboard",
 		Description: "Get the Tiime dashboard: inflows, outflows and bank balance of the month compared with last month, " +
 			"turnover, receivables, to-do counts, next VAT month and bank connections to renew.",
 		Annotations: readOnly,
 	}, h.GetDashboard)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_revenue_book",
 		Description: "List the entries of the revenue book.",
 		Annotations: readOnly,
 	}, h.ListRevenueBook)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "export_revenue_book",
 		Description: "Download the revenue book as CSV or PDF to the local download directory.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.ExportRevenueBook)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_forecast",
 		Description: "Get the cash forecast rows (expected inflows and outflows per month), if the forecast is activated.",
 		Annotations: readOnly,
 	}, h.GetForecast)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "set_forecast_enabled",
 		Description: "Activate or deactivate the cash forecast of the company.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.SetForecastEnabled)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "save_forecast_row",
 		Description: "Create a cash forecast row, e.g. an expected monthly rent, or update it when id is set.",
 	}, h.SaveForecastRow)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_forecast_row",
 		Description: "Delete a cash forecast row.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},

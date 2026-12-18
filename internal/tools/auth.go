@@ -47,12 +47,12 @@ type loginHandler struct {
 }
 
 func registerAuth(
-	server *mcp.Server,
+	server toolSet,
 	auth Auth,
 ) {
 	h := &loginHandler{auth: auth}
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "start_login",
 		Description: "Log in to Tiime with the credentials configured on the server. Call it when another Tiime tool fails " +
 			"because the session is missing or expired. When MFA is enabled, Tiime sends a verification code " +
@@ -61,7 +61,7 @@ func registerAuth(
 			"approve the notification in the Tiime app, then call complete_login with an empty code.",
 	}, h.StartLogin)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "complete_login",
 		Description: "Submit the Tiime MFA verification code requested by start_login, or an empty code once a push " +
 			"notification was approved. On a wrong code or a pending push, a new challenge is returned and the call can be retried.",

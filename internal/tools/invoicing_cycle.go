@@ -200,118 +200,118 @@ type SentOutput struct {
 }
 
 func registerInvoicingCycle(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	destructive := true
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "finalize_invoice",
 		Description: "Number a draft invoice so it can be sent. A numbered invoice can no longer be changed, only cancelled with a credit note.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.FinalizeInvoice)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "send_invoice",
 		Description: "Email an invoice to the client, by default to its billing email and contacts with the Tiime template. " +
 			"With electronic, send it through the e-invoicing platform to the client's electronic address instead.",
 	}, h.SendInvoice)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "duplicate_invoice",
 		Description: "Copy an invoice into a new draft, e.g. to bill the same service again.",
 	}, h.DuplicateInvoice)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_invoice_draft",
 		Description: "Delete an invoice that is still a draft.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteInvoiceDraft)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "cancel_invoice",
 		Description: "Cancel a numbered invoice by issuing a credit note for its full amount.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.CancelInvoice)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_credit_note",
 		Description: "Create a credit note draft from an invoice, to refund all or part of it.",
 	}, h.CreateCreditNote)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "record_invoice_payment",
 		Description: "Record a payment received for an invoice outside a bank transaction (check, cash...). Bank payments are matched with link_invoices_to_transaction.",
 	}, h.RecordInvoicePayment)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_invoice_payments",
 		Description: "List the payments collected for an invoice.",
 		Annotations: readOnly,
 	}, h.ListInvoicePayments)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "cancel_invoice_payment",
 		Description: "Cancel a payment recorded manually on an invoice.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.CancelInvoicePayment)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "send_invoice_reminder",
 		Description: "Email a reminder for an unpaid invoice, by default with the Tiime reminder template.",
 	}, h.SendInvoiceReminder)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_invoice_reminders",
 		Description: "List the reminders sent for an invoice.",
 		Annotations: readOnly,
 	}, h.ListInvoiceReminders)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_quote",
 		Description: "Create a quote for a client. Layout and seller details are copied from the latest quote or invoice.",
 	}, h.CreateQuote)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_quote",
 		Description: "Update a quote that is not answered yet, or record the answer of the client (accepted or refused).",
 	}, h.UpdateQuote)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "send_quote",
 		Description: "Email a quote to the client, by default to its billing email and contacts with the Tiime template.",
 	}, h.SendQuote)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "duplicate_quote",
 		Description: "Copy a quote into a new one.",
 	}, h.DuplicateQuote)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_quote",
 		Description: "Delete a quote.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteQuote)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_articles",
 		Description: "List the articles of the invoicing catalogue.",
 		Annotations: readOnly,
 	}, h.ListArticles)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "save_article",
 		Description: "Create an article of the invoicing catalogue, or update it when id is set.",
 	}, h.SaveArticle)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_article",
 		Description: "Delete an article of the invoicing catalogue.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteArticle)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_invoicing_units",
 		Description: "List the units usable on invoice lines, e.g. day or hour.",
 		Annotations: readOnly,

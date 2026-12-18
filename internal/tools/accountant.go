@@ -98,12 +98,12 @@ type MarkReadOutput struct {
 }
 
 func registerAccountant(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "list_accountant_requests",
 		Description: "List the to-do items from the accounting firm: missing receipts and information requests on transactions, " +
 			"document requests, unanswered messages and pending expenses. A missing receipt is answered by matching a document " +
@@ -111,34 +111,34 @@ func registerAccountant(
 		Annotations: readOnly,
 	}, h.ListAccountantRequests)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "answer_document_request",
 		Description: "Answer a document request of the accounting firm with documents of the documents space.",
 	}, h.AnswerDocumentRequest)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "declare_document_unavailable",
 		Description: "Answer a receipt request on a bank transaction by declaring the document cannot be provided, with a reason.",
 	}, h.DeclareDocumentUnavailable)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_threads",
 		Description: "List the discussion threads with the accounting firm, most recent message first.",
 		Annotations: readOnly,
 	}, h.ListThreads)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_thread",
 		Description: "Get a discussion thread with the accounting firm and its messages.",
 		Annotations: readOnly,
 	}, h.GetThread)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "post_thread_message",
 		Description: "Send a message to the accounting firm in an existing thread.",
 	}, h.PostThreadMessage)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "mark_thread_read",
 		Description: "Mark a discussion thread with the accounting firm as read.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},

@@ -29,7 +29,10 @@
         "TIIME_EMAIL": "${user_config.email}",
         "TIIME_PASSWORD": "${user_config.password}",
         "TIIME_COMPANY_ID": "${user_config.company_id}",
-        "TIIME_MODE": "${user_config.mode}"
+        "TIIME_MODE": "${user_config.mode}",
+        "TIIME_UPLOAD_DIR": "${user_config.upload_dir}",
+        "TIIME_READ_ONLY": "${user_config.read_only}",
+        "TIIME_ALLOWED_RECIPIENTS": "${user_config.allowed_recipients}"
       },
       "platform_overrides": {
         "win32": {
@@ -39,7 +42,10 @@
     }
   },
   "compatibility": {
-    "platforms": ["darwin", "win32"]
+    "platforms": [
+      "darwin",
+      "win32"
+    ]
   },
   "user_config": {
     "mode": {
@@ -67,6 +73,27 @@
       "title": "Company ID",
       "description": "Default company. Leave 0 to detect it, which works when the account has a single company.",
       "default": 0,
+      "required": false
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only",
+      "description": "Expose only the tools that change nothing on Tiime: no sending, no update, no deletion.",
+      "default": false,
+      "required": false
+    },
+    "allowed_recipients": {
+      "type": "string",
+      "title": "Allowed email recipients",
+      "description": "Comma separated addresses or domains invoices, quotes and reminders may be emailed to, e.g. acme.fr,billing@other.com. Empty refuses every email; * allows any.",
+      "default": "",
+      "required": false
+    },
+    "upload_dir": {
+      "type": "directory",
+      "title": "Upload directory",
+      "description": "Only directory upload_document may read receipts and invoices from (PDF files and images).",
+      "default": "${HOME}/Downloads",
       "required": false
     }
   }

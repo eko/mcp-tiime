@@ -267,49 +267,49 @@ type MarkNotificationsInput struct {
 }
 
 func registerExpertFollowUp(
-	server *mcp.Server,
+	server toolSet,
 	h *ExpertHandler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "list_vat_planning",
 		Description: "List the VAT declarations to handle across the portfolio, by deadline, status, consistency checks or company. " +
 			"Defaults to every status except ignored.",
 		Annotations: readOnly,
 	}, h.ListVATPlanning)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_company_vat_declarations",
 		Description: "List the VAT declarations of a client company.",
 		Annotations: readOnly,
 	}, h.ListCompanyVATDeclarations)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_vat_declaration",
 		Description: "Get a VAT declaration of a client company with its form content and its consistency checks.",
 		Annotations: readOnly,
 	}, h.GetVATDeclaration)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "download_vat_declaration",
 		Description: "Download a document of a VAT declaration (the declaration itself, acknowledgment receipt, proofs of filing…) to the local download directory.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.DownloadVATDeclaration)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_bilan_planning",
 		Description: "List the annual accounts (bilans) to produce across the portfolio, by closing date, status, responsible or company.",
 		Annotations: readOnly,
 	}, h.ListBilanPlanning)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_bilan",
 		Description: "Get the annual accounts of a client company: status, tax returns, dates, accounting result and consistency checks.",
 		Annotations: readOnly,
 	}, h.GetBilan)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "list_client_indicators",
 		Description: "List, for each client company, what the client still has to do: items to complete (missing receipts), unanswered " +
 			"messages, document requests, bank connections needing action, suspense account entries, app access. " +
@@ -317,47 +317,47 @@ func registerExpertFollowUp(
 		Annotations: readOnly,
 	}, h.ListClientIndicators)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "refresh_client_indicators",
 		Description: "Recompute the client indicators of a company, e.g. after requesting receipts.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.RefreshClientIndicators)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_items_to_relaunch",
 		Description: "List the bank transactions of a client with a pending receipt request, from an indicator row of list_client_indicators.",
 		Annotations: readOnly,
 	}, h.ListItemsToRelaunch)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_threads",
 		Description: "List the discussion threads with a client company, with their messages, filterable by status, waiting side and subject.",
 		Annotations: readOnly,
 	}, h.ListThreads)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_thread",
 		Description: "Open a discussion thread with a client company about a bank transaction, a task, a VAT declaration or a fiscal year. The client sees the message.",
 	}, h.CreateThread)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "post_thread_message",
 		Description: "Post a message in a discussion thread with a client company. The client sees the message.",
 	}, h.PostThreadMessage)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_thread",
 		Description: "Mark a thread as read, close or reopen it, archive or unarchive it.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.UpdateThread)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_notifications",
 		Description: "List the notifications of the firm user, with the number of unread ones.",
 		Annotations: readOnly,
 	}, h.ListNotifications)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "mark_notifications_read",
 		Description: "Mark notifications of the firm user as read, or all of them.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},

@@ -149,76 +149,76 @@ type TagOutput struct {
 }
 
 func registerLabels(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	destructive := true
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_labels",
 		Description: "List the accounting labels (categories) of the company, with the number of categorization rules of each.",
 		Annotations: readOnly,
 	}, h.ListLabels)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_standard_labels",
 		Description: "List the standard accounting labels that can be added to the company with create_label.",
 		Annotations: readOnly,
 	}, h.ListStandardLabels)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_label",
 		Description: "Add an accounting label: adopt a standard label by name, or create a custom label when the accounting firm allows it.",
 	}, h.CreateLabel)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_label",
 		Description: "Rename a custom accounting label, or archive or reactivate a label.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.UpdateLabel)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_label_rules",
 		Description: "List the automatic categorization rules: transactions whose wording contains a text get a label.",
 		Annotations: readOnly,
 	}, h.ListLabelRules)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_label_rule",
 		Description: "Create an automatic categorization rule: transactions whose wording contains the text get the label.",
 	}, h.CreateLabelRule)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_label_rule",
 		Description: "Delete an automatic categorization rule.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteLabelRule)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_tags",
 		Description: "List the tags of the company. Tags are created by applying a new name with annotate_bank_transactions.",
 		Annotations: readOnly,
 	}, h.ListTags)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_tag",
 		Description: "Rename a tag, or archive or restore it.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.UpdateTag)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_tag",
 		Description: "Delete a tag. Tiime refuses it for tags used in accounting entries: archive them instead.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteTag)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_document_category",
 		Description: "Create a custom category in the documents space.",
 	}, h.CreateDocumentCategory)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_document_category",
 		Description: "Delete a custom category of the documents space.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},

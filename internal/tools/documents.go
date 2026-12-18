@@ -2,7 +2,10 @@ package tools
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 
@@ -36,7 +39,7 @@ type DocumentInfoInput struct {
 type UploadDocumentInput struct {
 	CompanyInput
 	DocumentInfoInput
-	FilePath   string `json:"file_path" jsonschema:"Absolute path of the local file to upload (PDF or image)"`
+	FilePath   string `json:"file_path" jsonschema:"Absolute path of the local file to upload (PDF, JPEG, PNG, GIF, WebP or HEIC), inside the upload directory set by TIIME_UPLOAD_DIR"`
 	CategoryID int64  `json:"category_id,omitempty" jsonschema:"Target category ID, see list_document_categories. Takes precedence over category"`
 	Category   string `json:"category,omitempty" jsonschema:"Target category identifier: receipt (default) for receipts, advanced_expense for expenses to be reimbursed in an expense report"`
 }
@@ -78,50 +81,50 @@ type DeleteOutput struct {
 }
 
 func registerDocuments(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	destructive := true
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_document_categories",
 		Description: "List the categories of the documents space (receipts, advanced expenses, expense reports...).",
 		Annotations: readOnly,
 	}, h.ListDocumentCategories)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_documents",
 		Description: "List the documents of the documents space, most recently added first, with their date, wording, amount, VAT and number of linked transactions or expense reports.",
 		Annotations: readOnly,
 	}, h.ListDocuments)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "list_einvoices",
 		Description: "List the electronic invoices received through the Tiime e-invoicing platform (PDP), most recent first, " +
 			"with their type (invoice, self-billed invoice, credit note), payment status and remaining amount to pay.",
 		Annotations: readOnly,
 	}, h.ListEInvoices)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "download_document",
 		Description: "Download the file of a document from the documents space to the local download directory and return its path.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.DownloadDocument)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "upload_document",
 		Description: "Upload a local file (receipt, invoice...) to the Tiime documents space and optionally set its date, wording, amount and VAT. " +
 			"Use category advanced_expense for expenses to include in an expense report.",
 	}, h.UploadDocument)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_document",
 		Description: "Set the date, wording, amount, VAT or comment of a document. Omitted fields are left unchanged.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.UpdateDocument)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_document",
 		Description: "Delete a document from the Tiime documents space.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
@@ -172,7 +175,7 @@ func (h *Handler) UploadDocument(
 		return nil, tiime.AccountingDocument{}, err
 	}
 
-	content, err := readUpload(in.FilePath)
+	content, err := readUpload(h.uploadDir, in.FilePath)
 	if err != nil {
 		return nil, tiime.AccountingDocument{}, err
 	}
@@ -366,14 +369,56 @@ func safeName(
 	return name
 }
 
+// readUpload reads a receipt or an invoice to upload. Only PDF files and
+// images inside dir are accepted, so an agent cannot be steered into sending
+// arbitrary local files (keys, tokens, configuration) to Tiime.
 func readUpload(
+	dir string,
 	path string,
 ) ([]byte, error) {
+	if dir == "" {
+		return nil, errors.New("uploads are disabled: set TIIME_UPLOAD_DIR to the directory holding the files to upload")
+	}
 	if !filepath.IsAbs(path) {
 		return nil, fmt.Errorf("file_path must be absolute, got %q", path)
 	}
 
-	info, err := os.Stat(path)
+	root, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"resolving the upload directory: %w",
+			err,
+		)
+	}
+
+	// Checked before touching the file, so paths outside the directory are
+	// not even probed.
+	path = filepath.Clean(path)
+	outside := fmt.Errorf("%s is outside the upload directory %s (TIIME_UPLOAD_DIR)", path, root)
+	if !within(root, path) && !within(realRoot, path) {
+		return nil, outside
+	}
+
+	// Symbolic links are followed, then checked again.
+	realPath, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return nil, err
+	}
+	if !within(realRoot, realPath) {
+		return nil, outside
+	}
+
+	file, err := os.Open(realPath)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = file.Close() }()
+
+	info, err := file.Stat()
 	if err != nil {
 		return nil, err
 	}
@@ -384,5 +429,52 @@ func readUpload(
 		return nil, fmt.Errorf("%s is larger than %d MB", path, maxUploadSize>>20)
 	}
 
-	return os.ReadFile(path)
+	content, err := io.ReadAll(io.LimitReader(file, maxUploadSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(content) > maxUploadSize {
+		return nil, fmt.Errorf("%s is larger than %d MB", path, maxUploadSize>>20)
+	}
+	if !uploadable(content) {
+		return nil, fmt.Errorf("%s is not a PDF file or an image (JPEG, PNG, GIF, WebP, HEIC)", path)
+	}
+
+	return content, nil
+}
+
+// within reports whether path is root or lies below it.
+func within(
+	root string,
+	path string,
+) bool {
+	rel, err := filepath.Rel(root, path)
+
+	return err == nil && filepath.IsLocal(rel)
+}
+
+// uploadableTypes are the content types, sniffed from the first bytes, that
+// Tiime accepts as receipts and invoices.
+var uploadableTypes = map[string]bool{
+	"application/pdf": true,
+	"image/jpeg":      true,
+	"image/png":       true,
+	"image/gif":       true,
+	"image/webp":      true,
+}
+
+// heifBrands are the ISO BMFF brands of HEIC/HEIF photos, which
+// http.DetectContentType does not know.
+var heifBrands = map[string]bool{
+	"heic": true, "heix": true, "hevc": true, "hevx": true, "mif1": true, "msf1": true,
+}
+
+func uploadable(
+	content []byte,
+) bool {
+	if uploadableTypes[http.DetectContentType(content)] {
+		return true
+	}
+
+	return len(content) >= 12 && string(content[4:8]) == "ftyp" && heifBrands[string(content[8:12])]
 }

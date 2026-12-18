@@ -284,91 +284,91 @@ type DoneOutput struct {
 }
 
 func registerExpertPortfolio(
-	server *mcp.Server,
+	server toolSet,
 	h *ExpertHandler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	destructive := true
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_expert_me",
 		Description: "Get the accounting firm user logged in to Tiime Expert: ID, name, business units. Use the ID for the user filters of the other tools.",
 		Annotations: readOnly,
 	}, h.GetMe)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_portfolio_companies",
 		Description: "List the client companies of the accounting firm, with search and filters on mission status, tax regime, closing month, contributors and business units. Start here to find a company_id.",
 		Annotations: readOnly,
 	}, h.ListPortfolioCompanies)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_portfolio_company",
 		Description: "Get the file of a client company: identity, tax and VAT regimes, mission dates, contributors, accounting configuration.",
 		Annotations: readOnly,
 	}, h.GetPortfolioCompany)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "list_tasks",
 		Description: "List the task plannings (missions with a deadline: bookkeeping, VAT, annual accounts, extra missions…) of the firm, " +
 			"with filters on status, deadline, overdue, invoicing and people, or every task of one client company.",
 		Annotations: readOnly,
 	}, h.ListTasks)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_task",
 		Description: "Create a task planning for a client company, optionally recurring every N months.",
 	}, h.CreateTask)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "update_task",
 		Description: "Change a task planning: status (e.g. done or waiting_client), label, deadline, invoicing, people. " +
 			"Only the given fields change. Setting done on a to_bill_on_delivery task locks it and sends it to billing.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.UpdateTask)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_task",
 		Description: "Delete a task planning, and optionally its next occurrences.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteTask)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "set_task_billing_check",
 		Description: "Mark a task planning as checked for billing, or remove the mark.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.SetTaskBillingCheck)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_time_tracking_options",
 		Description: "List time tracking reference data: categories, task types, invoicing types or duration types, with their IDs.",
 		Annotations: readOnly,
 	}, h.GetTimeTrackingOptions)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_time_records",
 		Description: "List time records: the time spent on a client company over a period, or the records of a firm user for a day.",
 		Annotations: readOnly,
 	}, h.ListTimeRecords)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_time_summary",
 		Description: "Get the recorded duration (minutes) and validation state of each day of a period, for firm users.",
 		Annotations: readOnly,
 	}, h.GetTimeSummary)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "save_time_record",
 		Description: "Record time spent, or update a time record. Days already validated must be reopened first with validate_time.",
 	}, h.SaveTimeRecord)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_time_record",
 		Description: "Delete a time record.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteTimeRecord)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "validate_time",
 		Description: "Validate the time records of firm users over a period, or reopen validated days.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},

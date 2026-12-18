@@ -68,67 +68,67 @@ type AnnotateOutput struct {
 }
 
 func registerBanking(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	idempotent := &mcp.ToolAnnotations{IdempotentHint: true}
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_bank_accounts",
 		Description: "List the bank accounts synchronized with Tiime, with their balance.",
 		Annotations: readOnly,
 	}, h.ListBankAccounts)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_bank_transactions",
 		Description: "List bank transactions, most recent first, with their comment, tags, accounting labels and number of matched documents and invoices.",
 		Annotations: readOnly,
 	}, h.ListBankTransactions)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_bank_transaction",
 		Description: "Get the full detail of a bank transaction, including its imputations and matched documents.",
 		Annotations: readOnly,
 	}, h.GetBankTransaction)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "annotate_bank_transactions",
 		Description: "Set the comment, accounting label or tags of one or several bank transactions. Omitted fields are left unchanged.",
 		Annotations: idempotent,
 	}, h.AnnotateTransactions)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_transaction_documents",
 		Description: "List the documents and invoices matched with a bank transaction.",
 		Annotations: readOnly,
 	}, h.ListTransactionDocuments)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "link_documents_to_transaction",
 		Description: "Match documents (receipts...) with a bank transaction, keeping the documents already matched.",
 		Annotations: idempotent,
 	}, h.LinkDocuments)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "link_invoices_to_transaction",
 		Description: "Match sales invoices with a bank transaction (e.g. a customer payment), keeping the invoices already matched.",
 		Annotations: idempotent,
 	}, h.LinkInvoices)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "unlink_invoices_from_transaction",
 		Description: "Remove sales invoices from the ones matched with a bank transaction.",
 		Annotations: idempotent,
 	}, h.UnlinkInvoices)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "suggest_labels",
 		Description: "Get the accounting labels (categories) Tiime suggests for a bank transaction, to annotate it with annotate_bank_transactions.",
 		Annotations: readOnly,
 	}, h.SuggestLabels)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "unlink_documents_from_transaction",
 		Description: "Remove documents from the ones matched with a bank transaction.",
 		Annotations: idempotent,

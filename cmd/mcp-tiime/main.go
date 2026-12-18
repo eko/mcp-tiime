@@ -128,10 +128,22 @@ func newClient(
 	cfg config.Config,
 	auth *tiime.Authenticator,
 	httpClient *http.Client,
-) *tiime.Client {
+) (*tiime.Client, error) {
 	app, _ := cfg.App()
 
-	return tiime.NewClient(cfg.APIURL, cfg.AppVersion, auth, httpClient, tiime.WithAppHeader(app.Header))
+	recipients, err := tiime.ParseRecipientPolicy(cfg.AllowedRecipients)
+	if err != nil {
+		return nil, err
+	}
+
+	return tiime.NewClient(
+		cfg.APIURL,
+		cfg.AppVersion,
+		auth,
+		httpClient,
+		tiime.WithAppHeader(app.Header),
+		tiime.WithRecipientPolicy(recipients),
+	), nil
 }
 
 // registrar adds the tools of the configured mode to the MCP server.
@@ -142,12 +154,17 @@ func newRegistrar(
 	client *tiime.Client,
 	auth *tiime.Authenticator,
 ) registrar {
+	opts := []tools.Option{
+		tools.WithReadOnly(cfg.ReadOnly),
+		tools.WithUploadDir(cfg.UploadDir),
+	}
+
 	if cfg.Mode == config.ModeExpert {
-		handler := tools.NewExpertHandler(client, auth, cfg.CompanyID, cfg.PDFDir)
+		handler := tools.NewExpertHandler(client, auth, cfg.CompanyID, cfg.PDFDir, opts...)
 		return func(server *mcp.Server) { tools.RegisterExpert(server, handler) }
 	}
 
-	handler := tools.NewHandler(client, auth, cfg.CompanyID, cfg.PDFDir)
+	handler := tools.NewHandler(client, auth, cfg.CompanyID, cfg.PDFDir, opts...)
 
 	return func(server *mcp.Server) { tools.Register(server, handler) }
 }

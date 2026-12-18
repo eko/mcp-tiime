@@ -234,6 +234,9 @@ func (a *Authenticator) loadCache() *storedToken {
 	if err != nil {
 		return nil
 	}
+	// A cache left readable by others, e.g. written by an older version or
+	// copied around, is tightened before use.
+	restrictPermissions(a.cfg.CachePath, 0o600)
 
 	var tok storedToken
 	if err := json.Unmarshal(content, &tok); err != nil {
@@ -248,12 +251,15 @@ func (a *Authenticator) saveCache() error {
 		return nil
 	}
 
-	if err := os.MkdirAll(filepath.Dir(a.cfg.CachePath), 0o700); err != nil {
+	dir := filepath.Dir(a.cfg.CachePath)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf(
 			"creating token cache directory: %w",
 			err,
 		)
 	}
+	// MkdirAll keeps the mode of a directory that already exists.
+	restrictPermissions(dir, 0o700)
 
 	content, err := json.Marshal(a.token)
 	if err != nil {
@@ -261,7 +267,7 @@ func (a *Authenticator) saveCache() error {
 	}
 
 	// The refresh token grants full account access: keep the file private.
-	if err := os.WriteFile(a.cfg.CachePath, content, 0o600); err != nil {
+	if err := writeFileAtomic(a.cfg.CachePath, content, 0o600); err != nil {
 		return fmt.Errorf(
 			"writing token cache: %w",
 			err,
@@ -269,4 +275,54 @@ func (a *Authenticator) saveCache() error {
 	}
 
 	return nil
+}
+
+// writeFileAtomic writes content to a private temporary file next to path,
+// then renames it over path, so a crash never leaves a truncated cache and the
+// file never exists with wider permissions, whatever the mode of a previous one.
+func writeFileAtomic(
+	path string,
+	content []byte,
+	mode os.FileMode,
+) (err error) {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmp.Name())
+		}
+	}()
+
+	// CreateTemp already uses 0600; Chmod makes the intent explicit.
+	if err = tmp.Chmod(mode); err != nil {
+		return err
+	}
+	if _, err = tmp.Write(content); err != nil {
+		return err
+	}
+	if err = tmp.Sync(); err != nil {
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		return err
+	}
+
+	return os.Rename(tmp.Name(), path)
+}
+
+// restrictPermissions removes the group and other permissions beyond mode. It
+// is best effort: Windows ignores Unix permissions.
+func restrictPermissions(
+	path string,
+	mode os.FileMode,
+) {
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm()&^mode == 0 {
+		return
+	}
+
+	_ = os.Chmod(path, info.Mode().Perm()&mode)
 }

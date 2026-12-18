@@ -42,17 +42,17 @@ type VATEstimateInput struct {
 }
 
 func registerVAT(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "get_vat_estimate",
 		Description: "Get the VAT Tiime computes for a month: collected and deductible VAT, amount due, payment deadline " +
 			"and declaration status. Use the current month to anticipate the next VAT payment.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, h.GetVATEstimate)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_vat_details",
 		Description: "List the entries (bank transactions, receipts, invoices, adjustments) behind the collected or deductible VAT of a month.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},

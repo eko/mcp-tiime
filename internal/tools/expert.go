@@ -25,6 +25,7 @@ type ExpertHandler struct {
 	auth             Auth
 	defaultCompanyID int64
 	downloadDir      string
+	settings
 }
 
 // NewExpertHandler creates an ExpertHandler. defaultCompanyID, when not zero,
@@ -34,12 +35,14 @@ func NewExpertHandler(
 	auth Auth,
 	defaultCompanyID int64,
 	downloadDir string,
+	opts ...Option,
 ) *ExpertHandler {
 	return &ExpertHandler{
 		api:              api,
 		auth:             auth,
 		defaultCompanyID: defaultCompanyID,
 		downloadDir:      downloadDir,
+		settings:         newSettings(opts),
 	}
 }
 
@@ -48,10 +51,11 @@ func RegisterExpert(
 	server *mcp.Server,
 	h *ExpertHandler,
 ) {
-	registerAuth(server, h.auth)
-	registerExpertPortfolio(server, h)
-	registerExpertAccounting(server, h)
-	registerExpertFollowUp(server, h)
+	tools := newToolSet(server, h.settings)
+	registerAuth(tools, h.auth)
+	registerExpertPortfolio(tools, h)
+	registerExpertAccounting(tools, h)
+	registerExpertFollowUp(tools, h)
 }
 
 // ExpertCompanyInput selects the client company of the firm a tool works on.
