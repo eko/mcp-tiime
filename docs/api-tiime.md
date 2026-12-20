@@ -132,6 +132,7 @@ Some lists wrap their items: `{"transactions": […], "metadata": {…}}` with t
 | `GET /accounts/companies/{c}/documents` | Documents (`document_categories`, `q`, `sorts=created_at:desc`) |
 | `POST /accounts/companies/{c}/document_categories/{cat}/documents` | Multipart upload: `file` and `source=web` fields ✅ |
 | `PATCH /accounts/companies/{c}/documents/{id}` | `{metadata: […], comment}` ✅ |
+| `PUT /accounts/companies/{c}/documents/category` | `{document_ids, category_id}`: moves documents to another category ✅ |
 | `GET /accounts/companies/{c}/documents/{id}/file` | File |
 | `DELETE /accounts/companies/{c}/documents/{id}` | Deletion ✅ |
 

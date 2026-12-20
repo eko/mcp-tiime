@@ -4,7 +4,7 @@
   "display_name": "Tiime (community)",
   "version": "0.0.0",
   "description": "Drive your Tiime account from Claude: invoices, bank transactions, receipts, expense reports, VAT and your accounting firm.",
-  "long_description": "Community MCP server for [Tiime](https://www.tiime.fr), with 92 tools: invoices and quotes, bank transactions and receipt matching, expense reports and mileage allowances, categories and rules, VAT estimate and exchanges with the accounting firm.\n\nTwo-factor authentication is supported: when Tiime asks for a code, Claude calls `start_login`, reads the code you received (for instance with the Gmail connector) and calls `complete_login`. Your password stays in the extension settings and never goes through the conversation.\n\n**Unofficial**: this project is not affiliated with Tiime. It uses the internal API of the Tiime web application, which may change without notice.",
+  "long_description": "Community MCP server for [Tiime](https://www.tiime.fr), with 93 tools: invoices and quotes, bank transactions and receipt matching, expense reports and mileage allowances, categories and rules, VAT estimate and exchanges with the accounting firm.\n\nTwo-factor authentication is supported: when Tiime asks for a code, Claude calls `start_login`, reads the code you received (for instance with the Gmail connector) and calls `complete_login`. Your password stays in the extension settings and never goes through the conversation.\n\n**Unofficial**: this project is not affiliated with Tiime. It uses the internal API of the Tiime web application, which may change without notice.",
   "author": {
     "name": "Vincent Composieux",
     "url": "https://github.com/eko"

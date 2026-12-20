@@ -187,6 +187,17 @@ type DocumentsAPI interface {
 		documentID int64,
 		update tiime.DocumentUpdate,
 	) (tiime.AccountingDocument, error)
+	MoveDocuments(
+		ctx context.Context,
+		companyID int64,
+		documentIDs []int64,
+		categoryID int64,
+	) error
+	AccountingDocument(
+		ctx context.Context,
+		companyID int64,
+		documentID int64,
+	) (tiime.AccountingDocument, error)
 	DeleteDocument(
 		ctx context.Context,
 		companyID int64,

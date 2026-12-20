@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -49,6 +50,18 @@ type UpdateDocumentInput struct {
 	CompanyInput
 	DocumentInfoInput
 	ID int64 `json:"id" jsonschema:"Document ID"`
+}
+
+// MoveDocumentsInput selects documents and their new category.
+type MoveDocumentsInput struct {
+	CompanyInput
+	DocumentIDs []int64 `json:"document_ids" jsonschema:"IDs of the documents to move, at most 100"`
+	CategoryID  int64   `json:"category_id" jsonschema:"Target category ID, see list_document_categories"`
+}
+
+// MoveDocumentsOutput lists the moved documents, read back from Tiime.
+type MoveDocumentsOutput struct {
+	Documents []tiime.AccountingDocument `json:"documents"`
 }
 
 // DocumentCategoriesOutput lists categories.
@@ -123,6 +136,13 @@ func registerDocuments(
 		Description: "Set the date, wording, amount, VAT or comment of a document. Omitted fields are left unchanged.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.UpdateDocument)
+
+	addTool(server, &mcp.Tool{
+		Name: "move_documents",
+		Description: "Move documents to another category of the documents space, e.g. sales invoices received by email from receipts to external_invoice. " +
+			"Returns the documents read back from Tiime with their category and number of linked transactions.",
+		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
+	}, h.MoveDocuments)
 
 	addTool(server, &mcp.Tool{
 		Name:        "delete_document",
@@ -231,6 +251,53 @@ func summarized(
 	document.Metadata = nil
 
 	return document
+}
+
+// MoveDocuments implements the move_documents tool.
+func (h *Handler) MoveDocuments(
+	ctx context.Context,
+	_ *mcp.CallToolRequest,
+	in MoveDocumentsInput,
+) (*mcp.CallToolResult, MoveDocumentsOutput, error) {
+	if len(in.DocumentIDs) == 0 || len(in.DocumentIDs) > maxLimit {
+		return nil, MoveDocumentsOutput{}, fmt.Errorf("document_ids must hold 1 to %d IDs, got %d", maxLimit, len(in.DocumentIDs))
+	}
+
+	companyID, err := h.resolveCompany(ctx, in.CompanyID)
+	if err != nil {
+		return nil, MoveDocumentsOutput{}, err
+	}
+
+	categories, err := h.api.DocumentCategories(ctx, companyID)
+	if err != nil {
+		return nil, MoveDocumentsOutput{}, err
+	}
+	known := slices.ContainsFunc(categories, func(category tiime.DocumentCategory) bool {
+		// Categories the company has never used come with ID 0.
+		return category.ID != 0 && category.ID == in.CategoryID
+	})
+	if !known {
+		return nil, MoveDocumentsOutput{}, fmt.Errorf("no document category %d, see list_document_categories", in.CategoryID)
+	}
+
+	if err := h.api.MoveDocuments(ctx, companyID, in.DocumentIDs, in.CategoryID); err != nil {
+		return nil, MoveDocumentsOutput{}, err
+	}
+
+	output := MoveDocumentsOutput{Documents: make([]tiime.AccountingDocument, 0, len(in.DocumentIDs))}
+	for _, id := range in.DocumentIDs {
+		document, err := h.api.AccountingDocument(ctx, companyID, id)
+		if err != nil {
+			return nil, MoveDocumentsOutput{}, fmt.Errorf(
+				"documents moved but document %d could not be read back: %w",
+				id,
+				err,
+			)
+		}
+		output.Documents = append(output.Documents, summarized(document))
+	}
+
+	return nil, output, nil
 }
 
 // DeleteDocument implements the delete_document tool.

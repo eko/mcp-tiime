@@ -47,6 +47,8 @@ type workflowAPI struct {
 	categories []tiime.DocumentCategory
 	uploadedTo int64
 	updates    []tiime.DocumentUpdate
+	moved      []int64
+	movedTo    int64
 }
 
 func (w *workflowAPI) TransactionMatchings(
@@ -93,6 +95,25 @@ func (w *workflowAPI) UpdateDocument(
 ) (tiime.AccountingDocument, error) {
 	w.updates = append(w.updates, update)
 	return tiime.AccountingDocument{ID: documentID}, nil
+}
+
+func (w *workflowAPI) MoveDocuments(
+	_ context.Context,
+	_ int64,
+	documentIDs []int64,
+	categoryID int64,
+) error {
+	w.moved = documentIDs
+	w.movedTo = categoryID
+	return nil
+}
+
+func (w *workflowAPI) AccountingDocument(
+	_ context.Context,
+	_ int64,
+	documentID int64,
+) (tiime.AccountingDocument, error) {
+	return tiime.AccountingDocument{ID: documentID, Category: &tiime.DocumentCategory{ID: w.movedTo}}, nil
 }
 
 func call(
@@ -196,6 +217,55 @@ func TestTransactionDocuments(
 			require.False(t, result.IsError)
 			require.Len(t, api.setDocs, 1)
 			assert.ElementsMatch(t, testCase.wantDocs, api.setDocs[0])
+		})
+	}
+}
+
+func TestMoveDocuments(
+	t *testing.T,
+) {
+	testCases := []struct {
+		name      string
+		arguments map[string]any
+		wantError string
+		wantMoved []int64
+	}{
+		{
+			name:      "moves to a known category",
+			arguments: map[string]any{"document_ids": []int64{1, 2}, "category_id": 20},
+			wantMoved: []int64{1, 2},
+		},
+		{
+			name:      "rejects unknown categories",
+			arguments: map[string]any{"document_ids": []int64{1}, "category_id": 99},
+			wantError: "no document category 99",
+		},
+		{
+			name:      "rejects categories without ID",
+			arguments: map[string]any{"document_ids": []int64{1}, "category_id": 0},
+			wantError: "no document category 0",
+		},
+		{
+			name:      "rejects an empty list",
+			arguments: map[string]any{"document_ids": []int64{}, "category_id": 20},
+			wantError: "must hold 1 to",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			api := &workflowAPI{categories: []tiime.DocumentCategory{{ID: 0}, {ID: 10}, {ID: 20}}}
+			session := connect(t, NewHandler(api, nil, 1, t.TempDir()))
+
+			result := call(t, session, "move_documents", testCase.arguments)
+
+			assert.Equal(t, testCase.wantError != "", result.IsError)
+			if testCase.wantError != "" {
+				text, ok := result.Content[0].(*mcp.TextContent)
+				require.True(t, ok)
+				assert.Contains(t, text.Text, testCase.wantError)
+			}
+			assert.Equal(t, testCase.wantMoved, api.moved)
 		})
 	}
 }

@@ -213,6 +213,7 @@ func TestRegisterListsTools(
 		"list_vat_types",
 		"list_vehicles",
 		"mark_thread_read",
+		"move_documents",
 		"post_thread_message",
 		"record_invoice_payment",
 		"save_article",
