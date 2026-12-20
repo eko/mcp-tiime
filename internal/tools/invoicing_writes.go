@@ -20,9 +20,16 @@ type InvoiceDraftInput struct {
 	Lines        []tiime.InvoiceLine `json:"lines,omitempty" jsonschema:"Invoice lines. Required on creation, replaces all lines on update"`
 }
 
+// InvoiceInput describes an invoice draft, which unlike a quote can use the
+// electronic format.
+type InvoiceInput struct {
+	InvoiceDraftInput
+	Electronic *bool `json:"electronic,omitempty" jsonschema:"true for the electronic format (e-invoice, sent through the client's approved platform; the client must be registered), false for the standard layout. Omitted keeps the current format, on creation the one of the latest invoice"`
+}
+
 // UpdateInvoiceDraftInput describes changes on an invoice draft.
 type UpdateInvoiceDraftInput struct {
-	InvoiceDraftInput
+	InvoiceInput
 	ID int64 `json:"id" jsonschema:"ID of the draft invoice"`
 }
 
@@ -57,12 +64,12 @@ func registerInvoicingWrites(
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "create_invoice_draft",
 		Description: "Create a draft sales invoice for a client. Layout, seller details, payment terms and bank details are copied from " +
-			"the latest invoice. The draft must be reviewed and sent from Tiime.",
+			"the latest invoice. Set electronic to choose the electronic format (e-invoice). The draft must be reviewed and sent from Tiime.",
 	}, h.CreateInvoiceDraft)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "update_invoice_draft",
-		Description: "Update a draft sales invoice: client, dates, title or lines. Omitted fields are left unchanged.",
+		Description: "Update a draft sales invoice: client, dates, title, lines or format (electronic or standard). Omitted fields are left unchanged.",
 	}, h.UpdateInvoiceDraft)
 
 	mcp.AddTool(server, &mcp.Tool{
@@ -97,7 +104,7 @@ func (h *Handler) ListVATTypes(
 func (h *Handler) CreateInvoiceDraft(
 	ctx context.Context,
 	_ *mcp.CallToolRequest,
-	in InvoiceDraftInput,
+	in InvoiceInput,
 ) (*mcp.CallToolResult, any, error) {
 	if in.ClientID == 0 || in.EmissionDate == "" || len(in.Lines) == 0 {
 		return nil, nil, errRequired("client_id, emission_date and lines")
@@ -205,6 +212,13 @@ func (in InvoiceDraftInput) draft() tiime.InvoiceDraft {
 		Comment:      in.Comment,
 		Lines:        in.Lines,
 	}
+}
+
+func (in InvoiceInput) draft() tiime.InvoiceDraft {
+	draft := in.InvoiceDraftInput.draft()
+	draft.Electronic = in.Electronic
+
+	return draft
 }
 
 func errRequired(

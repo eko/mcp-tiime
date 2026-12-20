@@ -147,10 +147,10 @@ The **Tested** column shows what was checked against a real account: ✅ validat
 | `create_client`, `update_client` | Creates or updates a client | ⬜ |
 | `list_invoices`, `get_invoice`, `download_invoice_pdf` | Invoices (most recent first), detail, PDF | ✅ |
 | `list_vat_types`, `list_invoicing_units` | VAT codes with their rates, units (day, hour…) | ✅ |
-| `create_invoice_draft`, `update_invoice_draft` | Invoice draft: totals and VAT computed; layout, seller details, bank details and terms copied from the latest invoice | ✅ creation |
+| `create_invoice_draft`, `update_invoice_draft` | Invoice draft: totals and VAT computed; layout, seller details, bank details and terms copied from the latest invoice; `electronic` switches to the electronic format (e-invoice) or back | ✅ creation |
 | `delete_invoice_draft`, `duplicate_invoice` | Deletes a draft, duplicates an invoice | ✅ deletion |
 | `finalize_invoice` | Numbers a draft (irreversible) | ⬜ |
-| `send_invoice` | Emails the invoice, by default to the client billing emails with the Tiime template | ⬜ |
+| `send_invoice` | Emails the invoice, by default to the client billing emails with the Tiime template, or with `electronic` sends it through the e-invoicing platform | ⬜ |
 | `cancel_invoice`, `create_credit_note` | Cancels with a full credit note, or creates a partial credit note | ⬜ |
 | `record_invoice_payment`, `list_invoice_payments`, `cancel_invoice_payment` | Payments received outside the bank (check, cash…) | 🟡 |
 | `send_invoice_reminder`, `list_invoice_reminders` | Reminders for unpaid invoices | 🟡 |
