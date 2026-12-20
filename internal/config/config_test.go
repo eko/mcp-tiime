@@ -83,3 +83,57 @@ func TestLoadMode(
 		})
 	}
 }
+
+func TestLoadSafeguards(
+	t *testing.T,
+) {
+	home := t.TempDir()
+
+	testCases := []struct {
+		name           string
+		env            map[string]string
+		wantUploadDir  string
+		wantReadOnly   bool
+		wantRecipients string
+	}{
+		{
+			name:          "uploads default to the download directory, writes on, no recipient",
+			wantUploadDir: filepath.Join(home, "Downloads"),
+		},
+		{
+			name:          "uploads follow a custom download directory",
+			env:           map[string]string{"TIIME_PDF_DIR": "/srv/tiime"},
+			wantUploadDir: "/srv/tiime",
+		},
+		{
+			name: "explicit values",
+			env: map[string]string{
+				"TIIME_UPLOAD_DIR":         "/receipts",
+				"TIIME_READ_ONLY":          "true",
+				"TIIME_ALLOWED_RECIPIENTS": "acme.test,bob@other.test",
+			},
+			wantUploadDir:  "/receipts",
+			wantReadOnly:   true,
+			wantRecipients: "acme.test,bob@other.test",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("HOME", home)
+			for _, key := range []string{"TIIME_MODE", "TIIME_PDF_DIR", "TIIME_UPLOAD_DIR", "TIIME_READ_ONLY", "TIIME_ALLOWED_RECIPIENTS"} {
+				t.Setenv(key, "")
+			}
+			for key, value := range testCase.env {
+				t.Setenv(key, value)
+			}
+
+			cfg, err := Load()
+			require.NoError(t, err)
+
+			assert.Equal(t, testCase.wantUploadDir, cfg.UploadDir)
+			assert.Equal(t, testCase.wantReadOnly, cfg.ReadOnly)
+			assert.Equal(t, testCase.wantRecipients, cfg.AllowedRecipients)
+		})
+	}
+}

@@ -217,80 +217,80 @@ type CancelReceiptRequestInput struct {
 }
 
 func registerExpertAccounting(
-	server *mcp.Server,
+	server toolSet,
 	h *ExpertHandler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_accounting_periods",
 		Description: "List the accounting periods (fiscal years) of a client company, with their dates and whether they are closed.",
 		Annotations: readOnly,
 	}, h.ListAccountingPeriods)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "list_movements",
 		Description: "List the accounting movements (entry lines) of a client company, by period, account (general ledger), journal, amount, " +
 			"lettering or validation. Amounts are signed: credit positive, debit negative.",
 		Annotations: readOnly,
 	}, h.ListMovements)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_accounting_entry",
 		Description: "Get every line of an accounting entry.",
 		Annotations: readOnly,
 	}, h.GetAccountingEntry)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_account_summary",
 		Description: "Get the balances of an account for each accounting period, and its debit and credit totals over a period.",
 		Annotations: readOnly,
 	}, h.GetAccountSummary)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_trial_balance",
 		Description: "Get the trial balance (balance générale) of an accounting period, with filters on accounts and balance side, and optionally the accounting result.",
 		Annotations: readOnly,
 	}, h.GetTrialBalance)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_chart_of_accounts",
 		Description: "List the accounts (chart of accounts) of a client company, with their IDs.",
 		Annotations: readOnly,
 	}, h.ListChartOfAccounts)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_journals",
 		Description: "List the accounting journals of a client company, with their codes.",
 		Annotations: readOnly,
 	}, h.ListJournals)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_company_labels",
 		Description: "List the categories (labels) of a client company, with their accounts and VAT settings.",
 		Annotations: readOnly,
 	}, h.ListCompanyLabels)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "validate_movements",
 		Description: "Validate (visa) accounting movements of a client company, or remove their validation.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.ValidateMovements)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "list_client_bank_transactions",
 		Description: "List the bank transactions of a client company, most recent first, with their categories, documents and " +
 			"pending receipt requests (accountant_detail_requests).",
 		Annotations: readOnly,
 	}, h.ListClientBankTransactions)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "request_receipts",
 		Description: "Ask the client for the receipts of bank transactions. The transactions appear in the client's to-do list in the " +
 			"Tiime app; no email is sent.",
 	}, h.RequestReceipts)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "cancel_receipt_requests",
 		Description: "Withdraw receipt requests sent to the client.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},

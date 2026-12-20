@@ -45,6 +45,8 @@ type Client struct {
 	appVersion string
 	tokens     TokenProvider
 	httpClient *http.Client
+	// recipients restricts who invoices, quotes and reminders are emailed to.
+	recipients RecipientPolicy
 }
 
 // ClientOption customizes a Client.
@@ -57,6 +59,16 @@ func WithAppHeader(
 ) ClientOption {
 	return func(c *Client) {
 		c.appHeader = header
+	}
+}
+
+// WithRecipientPolicy sets the addresses documents may be emailed to. Without
+// it, the client refuses to send any email.
+func WithRecipientPolicy(
+	policy RecipientPolicy,
+) ClientOption {
+	return func(c *Client) {
+		c.recipients = policy
 	}
 }
 

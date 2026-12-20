@@ -52,37 +52,37 @@ type VATTypesOutput struct {
 }
 
 func registerInvoicingWrites(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_vat_types",
 		Description: "List the VAT type codes usable on invoice lines, with their rates.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, h.ListVATTypes)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "create_invoice_draft",
 		Description: "Create a draft sales invoice for a client. Layout, seller details, payment terms and bank details are copied from " +
 			"the latest invoice. Set electronic to choose the electronic format (e-invoice). The draft must be reviewed and sent from Tiime.",
 	}, h.CreateInvoiceDraft)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_invoice_draft",
 		Description: "Update a draft sales invoice: client, dates, title, lines or format (electronic or standard). Omitted fields are left unchanged.",
 	}, h.UpdateInvoiceDraft)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_invoice_from_quote",
 		Description: "Create an invoice from an accepted quote.",
 	}, h.CreateInvoiceFromQuote)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_client",
 		Description: "Create an invoicing client. Defaults to a French company.",
 	}, h.CreateClient)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_client",
 		Description: "Update an invoicing client. Omitted fields are left unchanged.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},

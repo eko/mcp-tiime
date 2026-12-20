@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -133,4 +134,49 @@ func TestAuthenticatorAccessToken(
 			assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 		})
 	}
+}
+
+func TestAuthenticatorTightensLooseCache(
+	t *testing.T,
+) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix permissions")
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"access_token":"refreshed","refresh_token":"r2","expires_in":3600}`))
+	}))
+	defer server.Close()
+
+	dir := filepath.Join(t.TempDir(), "mcp-tiime")
+	require.NoError(t, os.Mkdir(dir, 0o755))
+	require.NoError(t, os.Chmod(dir, 0o755))
+	cachePath := filepath.Join(dir, "token.json")
+	content, err := json.Marshal(storedToken{AccessToken: "old", RefreshToken: "r1"})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(cachePath, content, 0o644))
+	require.NoError(t, os.Chmod(cachePath, 0o644))
+
+	auth := NewAuthenticator(AuthConfig{
+		AuthURL:    server.URL,
+		ClientID:   "client",
+		CachePath:  cachePath,
+		HTTPClient: server.Client(),
+	})
+
+	token, err := auth.AccessToken(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, "refreshed", token)
+
+	info, err := os.Stat(cachePath)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+
+	info, err = os.Stat(dir)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o700), info.Mode().Perm())
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1, "no temporary file must be left behind")
 }

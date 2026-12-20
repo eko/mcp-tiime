@@ -58,10 +58,10 @@ type CashSummaryOutput struct {
 }
 
 func registerCashflow(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "cash_summary",
 		Description: "Summarize bank inflows and outflows over a period, by day, week or month, with the largest movements.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},

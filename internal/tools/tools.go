@@ -255,6 +255,7 @@ type Handler struct {
 	auth             Auth
 	defaultCompanyID int64
 	downloadDir      string
+	settings
 
 	companyMu sync.Mutex
 	companyID int64
@@ -267,12 +268,14 @@ func NewHandler(
 	auth Auth,
 	defaultCompanyID int64,
 	downloadDir string,
+	opts ...Option,
 ) *Handler {
 	return &Handler{
 		api:              api,
 		auth:             auth,
 		defaultCompanyID: defaultCompanyID,
 		downloadDir:      downloadDir,
+		settings:         newSettings(opts),
 	}
 }
 
@@ -330,69 +333,70 @@ func Register(
 	server *mcp.Server,
 	h *Handler,
 ) {
-	registerAuth(server, h.auth)
-	registerInvoicing(server, h)
-	registerBanking(server, h)
-	registerDocuments(server, h)
-	registerExpenses(server, h)
-	registerCashflow(server, h)
-	registerAccountant(server, h)
-	registerInvoicingWrites(server, h)
-	registerVAT(server, h)
-	registerLabels(server, h)
-	registerInvoicingCycle(server, h)
-	registerInsights(server, h)
+	tools := newToolSet(server, h.settings)
+	registerAuth(tools, h.auth)
+	registerInvoicing(tools, h)
+	registerBanking(tools, h)
+	registerDocuments(tools, h)
+	registerExpenses(tools, h)
+	registerCashflow(tools, h)
+	registerAccountant(tools, h)
+	registerInvoicingWrites(tools, h)
+	registerVAT(tools, h)
+	registerLabels(tools, h)
+	registerInvoicingCycle(tools, h)
+	registerInsights(tools, h)
 }
 
 func registerInvoicing(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_companies",
 		Description: "List the Tiime companies the account has access to, with their IDs.",
 		Annotations: readOnly,
 	}, h.ListCompanies)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_clients",
 		Description: "List the invoicing clients of a company, with billed amounts and outstanding balance.",
 		Annotations: readOnly,
 	}, h.ListCustomers)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_client",
 		Description: "Get the full detail of a client and its contacts.",
 		Annotations: readOnly,
 	}, h.GetCustomer)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_invoices",
 		Description: "List the invoices of a company, filterable by status and emission date.",
 		Annotations: readOnly,
 	}, h.ListInvoices)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_invoice",
 		Description: "Get the full detail of an invoice, including its lines, as returned by Tiime.",
 		Annotations: readOnly,
 	}, h.GetInvoice)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "download_invoice_pdf",
 		Description: "Download the PDF of an invoice to the local download directory and return its path.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, h.DownloadInvoicePDF)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_quotes",
 		Description: "List the quotes of a company, filterable by status and emission date.",
 		Annotations: readOnly,
 	}, h.ListQuotes)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_quote",
 		Description: "Get the full detail of a quote, including its lines, as returned by Tiime.",
 		Annotations: readOnly,

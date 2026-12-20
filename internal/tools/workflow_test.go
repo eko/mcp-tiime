@@ -203,14 +203,25 @@ func TestTransactionDocuments(
 func TestUploadDocument(
 	t *testing.T,
 ) {
-	dir := t.TempDir()
+	base := t.TempDir()
+	dir := filepath.Join(base, "receipts")
+	require.NoError(t, os.Mkdir(dir, 0o700))
 	file := filepath.Join(dir, "ticket.pdf")
 	require.NoError(t, os.WriteFile(file, []byte("%PDF-1.7"), 0o600))
+	photo := filepath.Join(dir, "ticket.heic")
+	require.NoError(t, os.WriteFile(photo, []byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00"), 0o600))
+	secret := filepath.Join(base, "id_ed25519")
+	require.NoError(t, os.WriteFile(secret, []byte("%PDF-1.7 pretending"), 0o600))
+	text := filepath.Join(dir, ".env")
+	require.NoError(t, os.WriteFile(text, []byte("TIIME_PASSWORD=secret"), 0o600))
+	link := filepath.Join(dir, "link.pdf")
+	require.NoError(t, os.Symlink(secret, link))
 
 	testCases := []struct {
 		name         string
+		uploadDir    string
 		arguments    map[string]any
-		wantError    bool
+		wantError    string
 		wantCategory int64
 		wantUpdates  int
 	}{
@@ -226,14 +237,50 @@ func TestUploadDocument(
 			wantUpdates:  1,
 		},
 		{
+			name:         "accepts HEIC photos",
+			arguments:    map[string]any{"file_path": photo},
+			wantCategory: 10,
+		},
+		{
 			name:      "rejects relative paths",
 			arguments: map[string]any{"file_path": "ticket.pdf"},
-			wantError: true,
+			wantError: "must be absolute",
 		},
 		{
 			name:      "rejects unknown categories",
 			arguments: map[string]any{"file_path": file, "category": "unknown"},
-			wantError: true,
+			wantError: "no document category",
+		},
+		{
+			name:      "rejects files outside the upload directory",
+			arguments: map[string]any{"file_path": secret},
+			wantError: "outside the upload directory",
+		},
+		{
+			name:      "rejects traversal out of the upload directory",
+			arguments: map[string]any{"file_path": dir + "/../id_ed25519"},
+			wantError: "outside the upload directory",
+		},
+		{
+			name:      "rejects symbolic links leading outside",
+			arguments: map[string]any{"file_path": link},
+			wantError: "outside the upload directory",
+		},
+		{
+			name:      "rejects files that are not PDF or images",
+			arguments: map[string]any{"file_path": text},
+			wantError: "not a PDF file or an image",
+		},
+		{
+			name:      "rejects directories",
+			arguments: map[string]any{"file_path": dir},
+			wantError: "not a regular file",
+		},
+		{
+			name:      "disabled without upload directory",
+			uploadDir: "-",
+			arguments: map[string]any{"file_path": file},
+			wantError: "uploads are disabled",
 		},
 	}
 
@@ -243,15 +290,37 @@ func TestUploadDocument(
 				{ID: 10, Identifier: "receipt"},
 				{ID: 20, Identifier: "advanced_expense"},
 			}}
-			session := connect(t, NewHandler(api, nil, 1, t.TempDir()))
+			uploadDir := dir
+			if testCase.uploadDir == "-" {
+				uploadDir = ""
+			}
+			session := connect(t, NewHandler(api, nil, 1, t.TempDir(), WithUploadDir(uploadDir)))
 
 			result := call(t, session, "upload_document", testCase.arguments)
 
-			assert.Equal(t, testCase.wantError, result.IsError)
+			if testCase.wantError != "" {
+				require.True(t, result.IsError)
+				assert.Contains(t, resultText(result), testCase.wantError)
+			} else {
+				require.False(t, result.IsError, resultText(result))
+			}
 			assert.Equal(t, testCase.wantCategory, api.uploadedTo)
 			assert.Len(t, api.updates, testCase.wantUpdates)
 		})
 	}
+}
+
+func resultText(
+	result *mcp.CallToolResult,
+) string {
+	var text string
+	for _, content := range result.Content {
+		if textContent, ok := content.(*mcp.TextContent); ok {
+			text += textContent.Text
+		}
+	}
+
+	return text
 }
 
 func TestCreateExpenseReportRequiresExpenses(

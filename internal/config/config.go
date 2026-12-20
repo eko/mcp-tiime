@@ -27,11 +27,18 @@ type Config struct {
 	CompanyID  int64  `mapstructure:"company_id"`
 	TokenCache string `mapstructure:"token_cache"`
 	PDFDir     string `mapstructure:"pdf_dir"`
-	APIURL     string `mapstructure:"api_url"`
-	AuthURL    string `mapstructure:"auth_url"`
-	ClientID   string `mapstructure:"client_id"`
-	AppVersion string `mapstructure:"app_version"`
-	LogLevel   string `mapstructure:"log_level"`
+	// UploadDir is the only directory upload_document may read from.
+	UploadDir string `mapstructure:"upload_dir"`
+	// ReadOnly exposes only the tools that do not change anything on Tiime.
+	ReadOnly bool `mapstructure:"read_only"`
+	// AllowedRecipients lists, comma separated, the email addresses or domains
+	// Tiime may send invoices, quotes and reminders to. "*" allows any.
+	AllowedRecipients string `mapstructure:"allowed_recipients"`
+	APIURL            string `mapstructure:"api_url"`
+	AuthURL           string `mapstructure:"auth_url"`
+	ClientID          string `mapstructure:"client_id"`
+	AppVersion        string `mapstructure:"app_version"`
+	LogLevel          string `mapstructure:"log_level"`
 }
 
 // Load reads the configuration from the environment and applies defaults.
@@ -51,17 +58,20 @@ func Load() (Config, error) {
 	// client_id, app_version and token_cache depend on the mode: they are
 	// filled after decoding unless set explicitly.
 	defaults := map[string]any{
-		"mode":        ModeClient,
-		"email":       "",
-		"password":    "",
-		"company_id":  0,
-		"token_cache": "",
-		"pdf_dir":     filepath.Join(home, "Downloads"),
-		"api_url":     "https://chronos-api.tiime-apps.com/v1",
-		"auth_url":    "https://auth0.tiime.fr",
-		"client_id":   "",
-		"app_version": "",
-		"log_level":   "info",
+		"mode":               ModeClient,
+		"email":              "",
+		"password":           "",
+		"company_id":         0,
+		"token_cache":        "",
+		"pdf_dir":            filepath.Join(home, "Downloads"),
+		"upload_dir":         "",
+		"read_only":          false,
+		"allowed_recipients": "",
+		"api_url":            "https://chronos-api.tiime-apps.com/v1",
+		"auth_url":           "https://auth0.tiime.fr",
+		"client_id":          "",
+		"app_version":        "",
+		"log_level":          "info",
 	}
 	for key, value := range defaults {
 		v.SetDefault(key, value)
@@ -84,6 +94,9 @@ func Load() (Config, error) {
 	}
 	if cfg.AppVersion == "" {
 		cfg.AppVersion = app.Version
+	}
+	if cfg.UploadDir == "" {
+		cfg.UploadDir = cfg.PDFDir
 	}
 	if cfg.TokenCache == "" {
 		// One session per mode: the client and expert applications use

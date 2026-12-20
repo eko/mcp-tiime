@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 )
 
@@ -155,13 +156,22 @@ func (c *Client) mailPayload(
 		}
 	}
 
-	cci := []string{}
-	if mail.CopyToMe {
-		cci = append(cci, user.Email)
-	}
 	cc := mail.Cc
 	if cc == nil {
 		cc = []string{}
+	}
+	// Checked on the final list: the default recipients come from the client
+	// record, which an agent can change as well. An electronic invoice goes
+	// through the e-invoicing platform only, no email is sent.
+	if !mail.Electronic {
+		if err := c.recipients.Check(append(slices.Clone(to), cc...)); err != nil {
+			return nil, err
+		}
+	}
+
+	cci := []string{}
+	if mail.CopyToMe {
+		cci = append(cci, user.Email)
 	}
 
 	payload := map[string]any{

@@ -57,9 +57,10 @@ docker run --rm -it -v mcp-tiime:/data ghcr.io/eko/mcp-tiime login
 claude mcp add tiime -- docker run --rm -i -v mcp-tiime:/data ghcr.io/eko/mcp-tiime
 ```
 
-`upload_document` reads files from the container: mount the folder that holds your receipts
-(for instance `-v "$HOME/Documents:$HOME/Documents:ro"`) and pass absolute paths. Mount a host
-folder on `/data/downloads` to get the downloaded PDFs on your machine.
+`upload_document` reads files from the container, inside `TIIME_UPLOAD_DIR` only: mount the
+folder that holds your receipts (for instance `-v "$HOME/Receipts:/receipts:ro"
+-e TIIME_UPLOAD_DIR=/receipts`) and pass absolute paths. Mount a host folder on
+`/data/downloads` to get the downloaded PDFs on your machine.
 
 ### From source
 
@@ -243,9 +244,30 @@ claude mcp add tiime-expert -e TIIME_MODE=expert -- "$PWD/bin/mcp-tiime"
   cancelling VAT returns. These actions are irreversible and deserve a dedicated safeguard
   before being handed to an agent.
 
+### Safeguards against prompt injection
+
+The agent reads text written by others: bank transaction labels, e-invoices from suppliers,
+messages from the accounting firm, client names. Such text can carry instructions. Three
+safeguards limit what an agent steered that way can do:
+
+- **Recipient allowlist.** `send_invoice`, `send_quote` and `send_invoice_reminder` only email
+  the addresses and domains listed in `TIIME_ALLOWED_RECIPIENTS`, for instance
+  `acme.fr,billing@other.com`. The check covers the default recipients too, which come from the
+  client record and can be changed with `update_client`. **Unset, sending is refused**; `*`
+  allows any address. A domain does not cover its subdomains, and values carrying a display
+  name or several addresses are refused.
+- **Upload directory.** `upload_document` only reads PDF files and images (JPEG, PNG, GIF, WebP,
+  HEIC, recognized from their content, not their name) inside `TIIME_UPLOAD_DIR`, symbolic links
+  resolved. Keys, tokens or configuration files elsewhere on the machine cannot be uploaded.
+- **Read-only mode.** With `TIIME_READ_ONLY=true`, only the read-only tools are exposed, plus
+  the downloads to `TIIME_PDF_DIR` and the login tools. Nothing can be changed or sent on Tiime.
+
+Also keep the confirmation prompts of your MCP client on for the other write tools.
+
 ## Authentication and MFA
 
-The server keeps a refresh token in `TIIME_TOKEN_CACHE` (`0600` file) and renews its access
+The server keeps a refresh token in `TIIME_TOKEN_CACHE` (`0600` file in a `0700` directory,
+replaced atomically, permissions tightened when found looser) and renews its access
 tokens, valid for 24 hours, on its own. A full login is only needed the first time or when
 Tiime expires the session.
 
@@ -264,6 +286,11 @@ approval on the device and checks every 5 seconds for up to 3 minutes: no code t
 an agent, `start_login` returns `approval_required`: approve the notification, then call
 `complete_login` with an empty code.
 
+When the agent can read the mailbox and the password is in its server environment, it can log
+in again on its own: MFA then no longer proves that a person is present. For a stricter setup,
+log in from the terminal and leave `TIIME_EMAIL` and `TIIME_PASSWORD` out of the MCP client
+configuration: the server keeps using the cached session, and `start_login` is refused.
+
 The login goes through the Auth0 Universal Login, like the web application, with PKCE.
 Treat the cache as a secret: it grants access to the account.
 
@@ -277,6 +304,9 @@ All variables are optional.
 | `TIIME_EMAIL`, `TIIME_PASSWORD` | — | Credentials, needed for `start_login` |
 | `TIIME_COMPANY_ID` | detected | Default company, not needed when the account has a single one |
 | `TIIME_PDF_DIR` | `~/Downloads` | Download directory (invoice PDFs, documents, exports) |
+| `TIIME_UPLOAD_DIR` | `TIIME_PDF_DIR` | Only directory `upload_document` reads from |
+| `TIIME_READ_ONLY` | `false` | `true` exposes only the tools that change nothing on Tiime |
+| `TIIME_ALLOWED_RECIPIENTS` | — (sending refused) | Comma separated addresses or domains invoices, quotes and reminders may be emailed to, `*` for any |
 | `TIIME_TOKEN_CACHE` | `~/.config/mcp-tiime/token.json` (`token-expert.json` in expert mode) | Session cache |
 | `TIIME_APP_VERSION` | version of the web application of the mode | `tiime-app-version` header, aligned with the web application |
 | `TIIME_LOG_LEVEL` | `info` | Log level (JSON on stderr) |

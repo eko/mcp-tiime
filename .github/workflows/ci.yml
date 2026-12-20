@@ -21,6 +21,20 @@ jobs:
 
       - run: go test -race ./...
 
+  vulncheck:
+    name: Vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # Fails when the code calls a known vulnerable function, of a dependency
+      # or of the Go standard library: bump the go directive of go.mod.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

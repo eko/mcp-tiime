@@ -74,24 +74,24 @@ type ListTravelsInput struct {
 }
 
 func registerExpenses(
-	server *mcp.Server,
+	server toolSet,
 	h *Handler,
 ) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_expense_reports",
 		Description: "List the expense reports of the company.",
 		Annotations: readOnly,
 	}, h.ListExpenseReports)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "get_expense_report",
 		Description: "Get the full detail of an expense report, including its expenses.",
 		Annotations: readOnly,
 	}, h.GetExpenseReport)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name: "create_expense_report",
 		Description: "Create an expense report owned by the logged in user from advanced expense documents. " +
 			"Upload each receipt first with upload_document, category advanced_expense, its date, amount and VAT.",
@@ -99,41 +99,41 @@ func registerExpenses(
 
 	destructive := true
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "update_expense_report",
 		Description: "Update an expense report: rename it, change its date or comment, add or remove advanced expense documents, or submit a draft.",
 	}, h.UpdateExpenseReport)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "delete_expense_report",
 		Description: "Delete an expense report that is not matched with a payment yet. Its expense documents are kept.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive},
 	}, h.DeleteExpenseReport)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_vehicles",
 		Description: "List the vehicles used for mileage allowances.",
 		Annotations: readOnly,
 	}, h.ListVehicles)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "list_travels",
 		Description: "List the trips recorded for mileage allowances, most recent first.",
 		Annotations: readOnly,
 	}, h.ListTravels)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_travel",
 		Description: "Record a business trip for mileage allowances.",
 	}, h.CreateTravel)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "estimate_travel_amount",
 		Description: "Compute the mileage allowance of a distance with a vehicle, using the official scale.",
 		Annotations: readOnly,
 	}, h.EstimateTravelAmount)
 
-	mcp.AddTool(server, &mcp.Tool{
+	addTool(server, &mcp.Tool{
 		Name:        "create_mileage_report",
 		Description: "Create a mileage allowance expense report from recorded trips, owned by the logged in user.",
 	}, h.CreateMileageReport)
