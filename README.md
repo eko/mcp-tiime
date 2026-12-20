@@ -2,7 +2,7 @@
 
 A Go [MCP](https://modelcontextprotocol.io) server to drive [Tiime](https://www.tiime.fr) from
 Claude or any MCP agent: invoicing, banking, receipts, expense reports, VAT and exchanges with
-the accounting firm. **92 tools**, MFA login included. Accounting firms using Tiime Expert can
+the accounting firm. **93 tools**, MFA login included. Accounting firms using Tiime Expert can
 switch to an experimental [expert mode](docs/expert-mode.md) (43 tools across their portfolio).
 
 > ⚠️ Tiime does not publish an API. This server uses the **internal** API of the
@@ -194,6 +194,7 @@ The **Tested** column shows what was checked against a real account: ✅ validat
 | `list_document_categories`, `create_document_category`, `delete_document_category` | Categories of the documents space | ✅ |
 | `list_documents` | Documents (most recent first) with date, wording, amount, VAT, number of matches | ✅ |
 | `upload_document` | Uploads a local file (`receipt` category by default) with date, wording, amount, VAT | ✅ |
+| `move_documents` | Moves documents to another category, e.g. sales invoices from `receipt` to `external_invoice` | ✅ |
 | `update_document`, `delete_document`, `download_document` | Updates, deletes or downloads a document | ✅ deletion |
 
 ### Expense reports and mileage allowances

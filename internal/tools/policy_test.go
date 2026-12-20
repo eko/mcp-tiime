@@ -42,7 +42,7 @@ func TestReadOnlyMode(
 			full:        connect(t, NewHandler(&fakeAPI{}, nil, 1, t.TempDir())),
 			wantPresent: []string{"list_invoices", "get_invoice", "download_invoice_pdf", "download_document", "export_revenue_book", "start_login", "complete_login"},
 			wantAbsent: []string{
-				"send_invoice", "send_quote", "send_invoice_reminder", "upload_document", "delete_document",
+				"send_invoice", "send_quote", "send_invoice_reminder", "upload_document", "delete_document", "move_documents",
 				"post_thread_message", "record_invoice_payment", "update_client", "annotate_bank_transactions",
 			},
 		},

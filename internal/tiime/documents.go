@@ -188,6 +188,29 @@ func (c *Client) UpdateDocument(
 	return document, err
 }
 
+// MoveDocuments puts documents in another category of the documents space.
+func (c *Client) MoveDocuments(
+	ctx context.Context,
+	companyID int64,
+	documentIDs []int64,
+	categoryID int64,
+) error {
+	body, err := json.Marshal(map[string]any{"document_ids": documentIDs, "category_id": categoryID})
+	if err != nil {
+		return err
+	}
+
+	_, err = c.call(ctx, request{
+		method:      http.MethodPut,
+		path:        accountsPath(companyID, "/documents/category"),
+		headers:     map[string]string{"Accept": documentsAccept},
+		body:        body,
+		contentType: "application/json",
+	}, nil)
+
+	return err
+}
+
 // DeleteDocument deletes a document.
 func (c *Client) DeleteDocument(
 	ctx context.Context,

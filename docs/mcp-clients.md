@@ -150,7 +150,7 @@ on Windows):
 ```
 
 Then click **Refresh** in the MCP panel. Windsurf caps the number of tools across all servers
-(100 at the time of writing): with 92 tools, `mcp-tiime` leaves little room for other servers,
+(100 at the time of writing): with 93 tools, `mcp-tiime` leaves little room for other servers,
 so disable the tools you do not need in the MCP panel.
 
 ## Zed
